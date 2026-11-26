@@ -1,0 +1,16 @@
+@page "/servers/{id:long}/protection"
+@model PatchScope.Web.Pages.Servers.ProtectionModel
+@{ ViewData["Title"] = Model.Server.IsProtected ? "Remove Protection" : "Enable Protection"; }
+<h1>@ViewData["Title"]</h1>
+<p class="page-description">@(Model.Server.DisplayName ?? Model.Server.Hostname)</p>
+<p class="security-notice">Protected servers are blocked from deployment and restart. Remote operations are unavailable in simulation.</p>
+<form method="post" class="panel form-panel">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input asp-for="Input.Version" type="hidden" />
+    <input asp-for="Input.Protect" type="hidden" />
+    <label class="form-wide">Reason<textarea asp-for="Input.Reason" class="form-control" maxlength="500" required="@(Model.Server.IsProtected ? "required" : null)"></textarea></label>
+    @if (Model.Server.IsProtected) {
+        <label class="mt-3"><input asp-for="Input.Confirmed" class="form-check-input" required /> I confirm removal of protection for this server.</label>
+    }
+    <div class="actions mt-3"><button class="btn @(Model.Server.IsProtected ? "btn-danger" : "btn-primary")">@ViewData["Title"]</button><a asp-page="Details" asp-route-id="@Model.Server.Id" class="btn btn-outline-secondary">Cancel</a></div>
+</form>

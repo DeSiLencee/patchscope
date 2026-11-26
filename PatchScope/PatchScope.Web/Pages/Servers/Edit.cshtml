@@ -1,0 +1,24 @@
+@page "/servers/edit/{id:long?}"
+@model PatchScope.Web.Pages.Servers.EditModel
+@using PatchScope.Core
+@{ ViewData["Title"] = Model.ServerId is null ? "Add Server" : "Edit Server"; }
+<h1>@ViewData["Title"]</h1>
+@if (Model.ServerId is null) {
+    <p class="security-notice">New servers are protected by default. Deployment and restart operations are blocked.</p>
+}
+<form method="post" class="panel form-panel">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input asp-for="Input.Version" type="hidden" />
+    <div class="form-grid">
+        <label>Hostname<input asp-for="Input.Hostname" class="form-control" required maxlength="63" pattern="[A-Za-z0-9][A-Za-z0-9\-]*" /></label>
+        <label>Management address<input asp-for="Input.ManagementAddress" class="form-control" required maxlength="254" placeholder="host.example.invalid" /></label>
+        <label>Display name<input asp-for="Input.DisplayName" class="form-control" required maxlength="120" /></label>
+        <label>Environment<select asp-for="Input.Environment" asp-items="Html.GetEnumSelectList<ServerEnvironment>()" class="form-select"></select></label>
+        <label>Server group<select asp-for="Input.GroupId" asp-items="Model.Groups" class="form-select"><option value="">Unassigned</option></select></label>
+        <label>Operating system<input asp-for="Input.OperatingSystem" class="form-control" maxlength="120" /></label>
+        <label>Operating system version<input asp-for="Input.OperatingSystemVersion" class="form-control" maxlength="80" /></label>
+        <label>IP address<input asp-for="Input.IpAddress" class="form-control" maxlength="45" /></label>
+    </div>
+    <label class="form-wide">Description<textarea asp-for="Input.Description" class="form-control" maxlength="500" rows="3"></textarea></label>
+    <div class="actions mt-3"><button class="btn btn-primary">Save server</button><a asp-page="Index" class="btn btn-outline-secondary">Cancel</a></div>
+</form>

@@ -1,0 +1,65 @@
+@page "/servers"
+@model PatchScope.Web.Pages.Servers.IndexModel
+@using PatchScope.Core
+@{ ViewData["Title"] = "Servers"; }
+<div class="page-heading">
+    <div><h1>Servers</h1><p class="page-description">Manage registered servers and their protection settings.</p></div>
+    <div class="actions">
+        <a class="btn btn-primary" asp-page="Edit">Add Server</a>
+        <a class="btn btn-outline-primary" asp-page="Import">Import CSV</a>
+        <a class="btn btn-outline-secondary" asp-page="/Groups/Index">Manage Groups</a>
+    </div>
+</div>
+<form method="get" class="panel filter-grid">
+    <label>Search<input asp-for="Search" class="form-control" maxlength="120" placeholder="Name or address" /></label>
+    <label>Environment<select asp-for="Environment" asp-items="Html.GetEnumSelectList<ServerEnvironment>()" class="form-select"><option value="">All environments</option></select></label>
+    <label>Group<select asp-for="GroupId" class="form-select"><option value="">All groups</option>@foreach (var group in Model.Groups) { <option value="@group.Id">@group.Name</option> }</select></label>
+    <label>Protection<select asp-for="Protected" class="form-select"><option value="">Any state</option><option value="True">Protected</option><option value="False">Unprotected</option></select></label>
+    <label>Connectivity<select asp-for="Connectivity" asp-items="Html.GetEnumSelectList<ConnectivityStatus>()" class="form-select"><option value="">All statuses</option></select></label>
+    <label>Records<select asp-for="Archived" class="form-select"><option value="False">Current</option><option value="True">Archived</option></select></label>
+    <button class="btn btn-outline-primary">Apply filters</button>
+    <a class="btn btn-link" asp-page="Index">Reset</a>
+</form>
+<div class="panel table-responsive table-panel">
+<table class="table align-middle mb-0">
+    <thead><tr>
+    @foreach (var column in new[] { ("name", "Server Name"), ("address", "Management Address"), ("environment", "Environment"), ("group", "Group"), ("os", "Operating System"), ("connectivity", "Connectivity"), ("protection", "Protection"), ("scan", "Last Scan") })
+    {
+        var active = (Model.Sort ?? "name") == column.Item1;
+        <th scope="col" aria-sort="@(active ? Model.Desc ? "descending" : "ascending" : null)">
+            <a asp-page="Index" asp-all-route-data="Model.Route(column.Item1, active && !Model.Desc, 1)">@column.Item2</a>
+        </th>
+    }
+    <th scope="col">Actions</th></tr></thead>
+    <tbody>
+    @foreach (var server in Model.Servers)
+    {
+        <tr>
+            <th scope="row"><a asp-page="Details" asp-route-id="@server.Id">@(server.DisplayName ?? server.Hostname)</a>
+                @if (server.IsSample) { <span class="status">Sample</span> }
+                @if (!server.IsEnabled) { <span class="status">@(server.IsArchived ? "Archived" : "Disabled")</span> }
+            </th>
+            <td>@(server.ManagementAddress ?? "Not available")</td>
+            <td>@ServerLabels.Display(server.Environment)</td><td>@(server.Group?.Name ?? "Unassigned")</td>
+            <td>@(server.OperatingSystem ?? "Not specified")</td><td><span class="status">@ServerLabels.Display(server.Connectivity)</span></td>
+            <td><span class="status @(server.IsProtected ? "protected" : "unprotected")">@(server.IsProtected ? "Protected" : "Unprotected")</span></td>
+            <td>@(server.LastScanUtc?.ToString("u") ?? "Not scanned")</td>
+            <td><a asp-page="Details" asp-route-id="@server.Id">View details</a>
+            @if (!server.IsArchived) {
+                <div class="table-actions"><a asp-page="Edit" asp-route-id="@server.Id">Edit</a>
+                <a asp-page="Protection" asp-route-id="@server.Id">Manage protection</a>
+                @if (server.IsEnabled) { <a asp-page="Availability" asp-route-id="@server.Id">Disable</a> }
+                <a asp-page="Availability" asp-route-id="@server.Id" asp-route-archive="true">Archive</a></div>
+            }
+            </td>
+        </tr>
+    }
+    @if (Model.Servers.Count == 0) { <tr><td colspan="9">No servers match these filters.</td></tr> }
+    </tbody>
+</table>
+</div>
+<nav class="pagination-bar" aria-label="Server pages">
+    @if (Model.Number > 1) { <a asp-page="Index" asp-all-route-data="Model.Route(Model.Sort, Model.Desc, Model.Number - 1)">Previous</a> }
+    <span>Page @Model.Number of @Model.Pages</span>
+    @if (Model.Number < Model.Pages) { <a asp-page="Index" asp-all-route-data="Model.Route(Model.Sort, Model.Desc, Model.Number + 1)">Next</a> }
+</nav>

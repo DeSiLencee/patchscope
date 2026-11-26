@@ -1,0 +1,8 @@
+@using PatchScope.Core.Inventory
+@using PatchScope.Web.Pages.Inventory
+@model (List<InstalledSoftwareInstance> Instances, ApplicationDefinition Application)
+<div class="table-responsive"><table class="table mb-0"><thead><tr><th>Product</th><th>Publisher</th><th>Version</th><th>Architecture</th><th>Detection source</th><th>Current target assessment</th><th>Provenance</th></tr></thead>
+<tbody>@foreach (var item in Model.Instances.OrderBy(instance => instance.Id)) {
+<tr><th scope="row">@item.Product</th><td>@item.Publisher</td><td>@item.RawVersion</td><td>@item.Architecture</td><td>@Labels.Text(item.Source)</td>
+    <td>@Labels.Text(InventoryVersions.Assess(item, Model.Application))</td><td>@Labels.Text(item.Provenance)</td></tr>
+}</tbody></table></div>

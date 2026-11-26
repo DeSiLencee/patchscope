@@ -1,0 +1,17 @@
+@page "/history"
+@model PatchScope.Web.Pages.HistoryModel
+@{ ViewData["Title"] = "History & Logs"; }
+<h1>History &amp; Logs</h1>
+<p class="page-description">Local audit records for server management and authorization.</p>
+<form method="get" class="panel filter-grid">
+    <label>Action<input asp-for="ActionName" class="form-control" maxlength="64" /></label>
+    <label>Target type<select asp-for="TargetType" class="form-select"><option value="">All targets</option><option>Server</option><option>Group</option><option>Import</option><option>Permission</option><option>Application</option><option>InventoryScan</option></select></label>
+    <label>Target ID<input asp-for="TargetId" class="form-control" min="1" /></label>
+    <button class="btn btn-outline-primary">Apply filters</button><a asp-page="History">Reset</a>
+</form>
+<div class="panel table-panel"><partial name="_AuditTable" model="Model.Events" /></div>
+<nav class="pagination-bar" aria-label="Audit pages">
+    @if (Model.Number > 1) { <a asp-page="History" asp-route-number="@(Model.Number - 1)" asp-route-actionName="@Model.ActionName" asp-route-targetType="@Model.TargetType" asp-route-targetId="@Model.TargetId">Previous</a> }
+    <span>Page @Model.Number of @Model.Pages</span>
+    @if (Model.Number < Model.Pages) { <a asp-page="History" asp-route-number="@(Model.Number + 1)" asp-route-actionName="@Model.ActionName" asp-route-targetType="@Model.TargetType" asp-route-targetId="@Model.TargetId">Next</a> }
+</nav>

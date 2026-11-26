@@ -1,0 +1,8 @@
+@page "/modules/{section}"
+@model ModuleModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+<h1>@Model.Title</h1>
+<p class="page-description">This section is planned for a later release.</p>
+<a class="btn btn-primary mt-3" asp-page="/Index">Back to dashboard</a>

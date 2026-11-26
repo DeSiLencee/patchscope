@@ -1,0 +1,12 @@
+@page "/servers/{id:long}/availability"
+@model PatchScope.Web.Pages.Servers.AvailabilityModel
+@{ ViewData["Title"] = Model.Archive ? "Archive Server" : "Disable Server"; }
+<h1>@ViewData["Title"]</h1>
+<p class="page-description">@(Model.Server.DisplayName ?? Model.Server.Hostname)</p>
+<form method="post" class="panel form-panel">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input asp-for="Version" type="hidden" /><input asp-for="Archive" type="hidden" />
+    <p>@(Model.Archive ? "Archiving removes this server from the current list and keeps its audit history." : "Disabling keeps this server visible in the registry with a disabled status.")</p>
+    <label><input asp-for="Confirm" class="form-check-input" required /> Confirm this change.</label>
+    <div class="actions mt-3"><button class="btn btn-danger">@ViewData["Title"]</button><a asp-page="Details" asp-route-id="@Model.Server.Id" class="btn btn-outline-secondary">Cancel</a></div>
+</form>

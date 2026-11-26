@@ -1,0 +1,67 @@
+@page "/servers/{id:long}"
+@model PatchScope.Web.Pages.Servers.DetailsModel
+@using PatchScope.Web.Pages.Servers
+@using PatchScope.Web.Pages.Inventory
+@{
+    var server = Model.Server;
+    ViewData["Title"] = server.DisplayName ?? server.Hostname;
+}
+<a asp-page="Index">Back to servers</a>
+<div class="page-heading mt-3">
+    <div><h1>@ViewData["Title"]</h1>
+        <p class="page-description">@server.Hostname · @(server.ManagementAddress ?? "Address not recorded") · @ServerLabels.Display(server.Environment) · @(server.Group?.Name ?? "Unassigned")</p>
+        <div class="actions mt-2"><span class="status">@ServerLabels.Display(server.Connectivity)</span><span class="status @(server.IsProtected ? "protected" : "unprotected")">@(server.IsProtected ? "Protected" : "Unprotected")</span>
+        @if (server.IsSample) { <span class="status">Simulation sample</span> }
+        @if (!server.IsEnabled) { <span class="status">@(server.IsArchived ? "Archived" : "Disabled")</span> }</div>
+    </div>
+    @if (!server.IsArchived) { <div class="actions"><a class="btn btn-primary" asp-page="Edit" asp-route-id="@server.Id">Edit</a><a class="btn btn-outline-secondary" asp-page="Protection" asp-route-id="@server.Id">Manage protection</a></div> }
+</div>
+<section class="panel">
+    <h2>Overview</h2>
+    <dl class="detail-grid">
+        <div><dt>Description</dt><dd>@(server.Description ?? "Not specified")</dd></div>
+        <div><dt>Operating system</dt><dd>@(server.OperatingSystem ?? "Not specified") @server.OperatingSystemVersion</dd></div>
+        <div><dt>IP address</dt><dd>@(server.IpAddress ?? "Not specified")</dd></div>
+        <div><dt>Protection reason</dt><dd>@(server.ProtectionReason ?? "Not specified")</dd></div>
+        <div><dt>Last scan</dt><dd>@(server.LastScanUtc?.ToString("u") ?? "Not scanned")</dd></div>
+        <div><dt>Last successful connection</dt><dd>@DetailsModel.Timestamp(server.LastSuccessfulConnectionUtc)</dd></div>
+        <div><dt>Created (UTC)</dt><dd>@DetailsModel.Timestamp(server.CreatedAtUtc)</dd></div>
+        <div><dt>Updated (UTC)</dt><dd>@DetailsModel.Timestamp(server.UpdatedAtUtc)</dd></div>
+    </dl>
+</section>
+<section class="panel" id="software-inventory">
+    <h2>Software Inventory</h2>
+    @if (!Model.CanViewInventory) { <p>Inventory access requires permission.</p> }
+    else if (Model.Inventory.Count == 0) { <p class="page-description">Not Scanned</p> }
+    else
+    {
+        @foreach (var row in Model.Inventory)
+        {
+            <div class="mb-3">
+                <h3 class="h6">@row.Application.Name <span class="status">Simulation</span></h3>
+                <p>Latest outcome: @Labels.Text(row.Outcome) · @(row.Latest?.CompletedAtUtc.ToString("u") ?? "Not scanned")</p>
+                <p>Last successful scan: @(row.Snapshot?.CompletedAtUtc.ToString("u") ?? "Not available")
+                    @if (row.Stale) { <span class="status unprotected">Stale snapshot</span> }
+                </p>
+                @if (row.Snapshot is { Instances.Count: > 0 } snapshot) {
+                    <partial name="_Instances" model="(snapshot.Instances, row.Application)" />
+                }
+            </div>
+        }
+        <a asp-page="/Inventory/History" asp-route-serverId="@server.Id">View server inventory history</a>
+    }
+</section>
+<div class="section-grid">
+    @foreach (var area in new[] { "Service Health", "Disk Space", "Pending Reboot", "User Sessions", "Deployment History" })
+    {
+        <section class="panel"><h2>@area</h2><p class="page-description">@(area == "Deployment History" ? "Not implemented" : "Not scanned")</p></section>
+    }
+</div>
+<section class="panel">
+    <h2>Audit History</h2>
+    @if (!Model.CanViewAudit) { <p>Audit access requires permission.</p> }
+    else {
+        <partial name="_AuditTable" model="Model.Events" />
+        <a asp-page="/History" asp-route-targetId="@server.Id" asp-route-targetType="Server">View all server audit events</a>
+    }
+</section>

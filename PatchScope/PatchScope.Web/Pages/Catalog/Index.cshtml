@@ -1,0 +1,87 @@
+@page "/catalog"
+@model PatchScope.Web.Pages.Catalog.IndexModel
+@using PatchScope.Core.Inventory
+@{ ViewData["Title"] = "Application Catalog"; var selected = Model.Selected; }
+<div class="page-heading">
+    <div><h1>Application Catalog</h1><p class="page-description">Manage detection definitions and manually configured version targets.</p></div>
+    <div class="actions"><a class="btn btn-outline-secondary" asp-page="/Inventory/Index">Inventory</a>
+    @if (Model.CanEdit) { <a class="btn btn-primary" asp-page="Index" asp-route-create="true">Add custom application</a> }</div>
+</div>
+<form method="get" class="panel actions">
+    <label>Search applications<input asp-for="Search" class="form-control" maxlength="120" /></label>
+    <button class="btn btn-outline-primary">Search</button>
+</form>
+<div class="panel table-panel table-responsive">
+<table class="table mb-0"><thead><tr><th>Application</th><th>Publisher</th><th>Category</th><th>Origin</th><th>Status</th></tr></thead><tbody>
+@foreach (var app in Model.Applications.Take(200))
+{
+    <tr><th><a asp-page="Index" asp-route-id="@app.Id">@app.Name</a></th><td>@app.Publisher</td><td>@app.Category</td><td>@(app.BuiltIn ? "Built-in" : "Custom")</td><td>@(app.Enabled ? "Enabled" : "Disabled")</td></tr>
+}
+@if (Model.Applications.Count == 0) { <tr><td colspan="5">No applications match the search.</td></tr> }
+</tbody></table></div>
+@if (Model.Applications.Count > 200) { <p>Showing the first 200 definitions. Narrow your search.</p> }
+<div asp-validation-summary="All" class="text-danger"></div>
+@if (selected is not null)
+{
+    <section class="panel">
+        <h2>@selected.Name</h2><p>@selected.Description</p>
+        <h3 class="h6">Detection configuration</h3>
+        <ul>@foreach (var rule in selected.Rules.OrderBy(item => item.Id)) {
+            <li>@rule.DisplayName · @rule.Publisher · @rule.Source · @rule.Architecture @rule.ProductIdentifier
+                @if (Model.CanEdit) { <a asp-page="Index" asp-route-id="@selected.Id" asp-route-ruleId="@rule.Id" asp-fragment="definition">Edit rule</a> }
+            </li>
+        }</ul>
+        @if (Model.CanEdit) { <a asp-page="Index" asp-route-id="@selected.Id" asp-route-addRule="true" asp-fragment="definition">Add detection rule</a> }
+        <p>Version strategy: @selected.Strategy</p>
+        @if (Model.CanEdit && selected.Enabled) {
+            <form method="post" asp-page-handler="Disable" asp-route-id="@selected.Id">
+                <input type="hidden" name="version" value="@selected.Version" /><button class="btn btn-outline-danger">Disable application</button>
+            </form>
+        }
+    </section>
+}
+@if (Model.CanEdit && (selected is not null || Request.Query.ContainsKey("create") || !ViewData.ModelState.IsValid && Request.Query["handler"] == "Save"))
+{
+    <form method="post" asp-page-handler="Save" asp-route-id="@selected?.Id" class="panel form-panel" id="definition">
+        <h2>@(selected is null ? "New custom application" : Model.Definition.AddRule ? "Add detection rule" : "Edit application and detection rule")</h2>
+        <input asp-for="Definition.Version" type="hidden" />
+        <input asp-for="Definition.RuleId" type="hidden" /><input asp-for="Definition.AddRule" type="hidden" />
+        <div class="form-grid">
+            <label>Name<input asp-for="Definition.Name" required maxlength="120" class="form-control" /></label>
+            <label>Publisher<input asp-for="Definition.Publisher" required maxlength="120" class="form-control" /></label>
+            <label>Category<select asp-for="Definition.Category" asp-items="Html.GetEnumSelectList<ApplicationCategory>()" class="form-select"></select></label>
+            <label>Version comparison<select asp-for="Definition.Strategy" asp-items="Html.GetEnumSelectList<VersionStrategy>()" class="form-select"></select></label>
+            <label>Detection display name<input asp-for="Definition.RuleName" required maxlength="120" class="form-control" /></label>
+            <label>Detection publisher<input asp-for="Definition.RulePublisher" required maxlength="120" class="form-control" /></label>
+            <label>Detection source<select asp-for="Definition.Source" asp-items="Html.GetEnumSelectList<DetectionSource>()" class="form-select"></select></label>
+            <label>Architecture<select asp-for="Definition.Architecture" asp-items="Html.GetEnumSelectList<Architecture>()" class="form-select"></select></label>
+            <label>Product identifier<input asp-for="Definition.ProductIdentifier" maxlength="80" class="form-control" /></label>
+        </div>
+        <label class="form-wide">Description<textarea asp-for="Definition.Description" maxlength="500" class="form-control"></textarea></label>
+        <button class="btn btn-primary mt-3">Save definition</button>
+    </form>
+}
+@if (selected is not null)
+{
+    <section class="panel" id="targets">
+        <h2>Configured target versions</h2>
+        @if (selected.Targets.Count == 0) { <p>No target versions configured.</p> }
+        <ul>@foreach (var target in selected.Targets) {
+            <li>@target.Product · @target.Publisher · Track @(target.ReleaseTrack == 0 ? "Any" : target.ReleaseTrack.ToString()) · @target.Architecture · @target.RawVersion</li>
+        }</ul>
+        @if (Model.CanTarget)
+        {
+            <form method="post" asp-page-handler="Target" asp-route-id="@selected.Id" class="form-panel">
+                <input asp-for="Target.Version" type="hidden" />
+                <div class="form-grid">
+                    <label>Product<input asp-for="Target.Product" required maxlength="120" class="form-control" /></label>
+                    <label>Publisher<input asp-for="Target.Publisher" required maxlength="120" class="form-control" /></label>
+                    <label>Release track (0 for any non-Java track)<input asp-for="Target.ReleaseTrack" min="0" class="form-control" /></label>
+                    <label>Architecture<select asp-for="Target.Architecture" asp-items="Html.GetEnumSelectList<Architecture>()" class="form-select"></select></label>
+                    <label>Target version<input asp-for="Target.RawVersion" required maxlength="64" class="form-control" /></label>
+                </div>
+                <button class="btn btn-primary mt-3">Save target version</button>
+            </form>
+        }
+    </section>
+}

@@ -1,0 +1,89 @@
+@page
+@model PatchScope.Web.Pages.IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var metrics = Model.Metrics;
+    var infrastructure = new[] {
+        ("Total Servers", metrics.Total.ToString(), "blue"),
+        ("Online Servers", metrics.Scanned == 0 ? "Not scanned" : metrics.Online.ToString(), "green"),
+        ("Offline Servers", metrics.Scanned == 0 ? "Not scanned" : metrics.Offline.ToString(), "red"),
+        ("Unknown Status", metrics.Unknown.ToString(), "amber"),
+        ("Protected Servers", metrics.Protected.ToString(), "blue"),
+        ("Pending Reboot", "Not scanned", ""),
+        ("Disk Space Alerts", "Not scanned", ""),
+        ("Service Health Alerts", "Not scanned", "")
+    };
+}
+<div class="page-heading"><div><h1>Dashboard</h1><p class="page-description">Registered infrastructure and recent local activity.</p></div></div>
+<section class="dashboard-section" aria-labelledby="infrastructure">
+    <h2 id="infrastructure">Infrastructure Overview</h2>
+    <ul class="metric-grid list-unstyled">
+    @foreach (var item in infrastructure)
+    {
+        <li class="panel metric-card">
+            <p class="metric-label">@item.Item1</p>
+            <p class="metric-value @(char.IsAsciiDigit(item.Item2[0]) ? "tone-" + item.Item3 : "metric-state")">@item.Item2</p>
+        </li>
+    }
+    </ul>
+</section>
+<section class="dashboard-section" aria-labelledby="deployment">
+    <h2 id="deployment">Deployment Overview</h2>
+    <ul class="metric-grid list-unstyled">
+    @foreach (var label in new[] { "Successful Deployments", "Failed Deployments", "Pending Deployments", "Last Deployment" })
+    {
+        <li class="panel metric-card"><p class="metric-label">@label</p><p class="metric-value metric-state">Not implemented</p></li>
+    }
+    </ul>
+</section>
+@if (Model.Inventory is { } inventory)
+{
+    <section class="dashboard-section">
+        <h2>Software Inventory <span class="status">Simulation</span></h2>
+        <ul class="metric-grid list-unstyled">
+        @foreach (var metric in new[] { ("Applications Tracked", inventory.Applications.ToString()),
+            ("Servers With Inventory Results", inventory.Scanned.ToString()), ("Servers Not Scanned", inventory.NotScanned.ToString()),
+            ("Software Below Configured Target", inventory.BelowTarget.ToString() + (inventory.AssessmentLimited ? "+" : "")),
+            ("Inventory Scan Errors", inventory.Errors.ToString()), ("Last Inventory Scan", inventory.LastScan?.ToString("u") ?? "Not scanned") })
+        {
+            <li class="panel metric-card"><p class="metric-label">@metric.Item1</p><p class="metric-value metric-state">@metric.Item2</p></li>
+        }
+        </ul>
+    </section>
+}
+<div class="dashboard-lower">
+    <section class="panel">
+        <h2>Recent Activity</h2>
+        @if (!Model.CanViewAudit) { <p class="page-description">Audit access requires permission.</p> }
+        else if (Model.Recent.Count == 0) { <p class="page-description">No server or group activity yet.</p> }
+        else
+        {
+            <ul class="list-unstyled activity-list">
+                @foreach (var entry in Model.Recent)
+                {
+                    <li><div><strong>@entry.Action</strong><small>@entry.TargetType @entry.TargetId · @entry.ActorIdentifier</small></div><time datetime="@entry.TimestampUtc.ToString("O")">@entry.TimestampUtc.ToString("u")</time></li>
+                }
+            </ul>
+            <a asp-page="/History">View audit history</a>
+        }
+    </section>
+    <section class="panel">
+        <h2>System Status</h2>
+        <dl class="system-list">
+            <div><dt>Application</dt><dd><span class="status protected">Running</span></dd></div>
+            <div><dt>Database</dt><dd><span class="status protected">Query succeeded</span></dd></div>
+            <div><dt>Worker</dt><dd>Unknown</dd></div>
+            <div><dt>Operating mode</dt><dd>Simulation</dd></div>
+            <div><dt>Remote operations</dt><dd>Unavailable</dd></div>
+        </dl>
+    </section>
+</div>
+<section class="panel">
+    <h2>Quick Actions</h2>
+    <div class="actions">
+        <a class="btn btn-primary" asp-page="/Servers/Edit">Add Server</a>
+        <a class="btn btn-outline-primary" asp-page="/Servers/Import">Import Servers</a>
+        <a class="btn btn-outline-secondary" asp-page="/Inventory/Index">View Software Inventory</a>
+        <a class="btn btn-outline-secondary" asp-page="/Servers/Index" asp-route-protected="true">View Protected Servers</a>
+    </div>
+</section>

@@ -1,0 +1,34 @@
+@page "/groups/{id:long?}"
+@model PatchScope.Web.Pages.Groups.IndexModel
+@{ ViewData["Title"] = "Server Groups"; }
+<div class="page-heading"><div><h1>Server Groups</h1><p class="page-description">Assign membership from the server form. Groups organize servers and grant no operational permissions.</p></div><a class="btn btn-outline-secondary" asp-page="/Servers/Index">Back to servers</a></div>
+<form method="post" asp-route-id="@Model.EditId" class="panel form-panel">
+    <h2>@(Model.EditId is null ? "Create group" : "Edit group")</h2>
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input asp-for="Input.Version" type="hidden" />
+    <label class="form-wide">Name<input asp-for="Input.Name" class="form-control" required maxlength="100" /></label>
+    <label class="form-wide">Description<textarea asp-for="Input.Description" class="form-control" maxlength="500"></textarea></label>
+    <div class="actions mt-3"><button class="btn btn-primary">Save group</button>
+    @if (Model.EditId is not null) { <a class="btn btn-outline-secondary" asp-page="Index" asp-route-id="">Cancel edit</a> }</div>
+</form>
+<div class="panel table-panel table-responsive">
+<table class="table mb-0 align-middle">
+    <thead><tr><th>Name</th><th>Description</th><th>Server records</th><th>Actions</th></tr></thead>
+    <tbody>
+    @foreach (var row in Model.Groups)
+    {
+        <tr><th scope="row">@row.Group.Name</th><td>@row.Group.Description</td><td>@row.Members</td>
+        <td class="actions"><a asp-page="Index" asp-route-id="@row.Group.Id">Edit</a>
+            @if (row.Members == 0)
+            {
+                <form method="post" asp-page-handler="Remove" asp-route-id="@row.Group.Id">
+                    <input type="hidden" name="version" value="@row.Group.Version" />
+                    <button class="btn btn-sm btn-outline-danger">Remove empty group</button>
+                </form>
+            }
+        </td></tr>
+    }
+    @if (Model.Groups.Count == 0) { <tr><td colspan="4">No groups have been created.</td></tr> }
+    </tbody>
+</table>
+</div>

@@ -1,0 +1,11 @@
+# PatchScope development rules
+
+- Read PROJECT.md, ARCHITECTURE.md, SECURITY.md, TASKS.md and PROGRESS.md before changing the project. Stay within the authorized part and update TASKS.md and PROGRESS.md after verified work.
+- Prioritize security, availability and stability. Keep Core independent, and keep Windows adapters behind narrow interfaces owned by the application. Host Web and Worker in separate processes with separate least-privilege identities. Web must never run as a local administrator or Domain Admin.
+- Treat development simulation and production as distinct modes. Require explicit local simulation, use fictional data and fail closed if production controls are missing. Never substitute simulated results for operational results.
+- Protect new servers by default. For future privileged work, enforce protection independently at both server-side authorization and Worker execution. Require explicit authorization and approval, and block when mandatory checks fail or are unknown.
+- Never automate updates, restarts, process termination or service termination. Never allow arbitrary commands or unrestricted remote execution. Prohibit Domain Admin, plaintext credentials, hardcoded secrets, unencrypted WinRM, wildcard TrustedHosts, public exposure and third-party target agents.
+- Never automatically modify target firewall or WinRM. Preserve certificate validation, Defender, antivirus, UAC and existing security controls.
+- Keep runtime data outside wwwroot and out of Git. Use parameterized database access, Razor encoding, anti-forgery on browser mutations, strict validation and server-side authorization. Keep packages outside wwwroot and separate upload, approval and execution. Never concatenate untrusted input into PowerShell.
+- Verify integrity, trusted publisher or approved provenance, malware scan results and tested installation behavior before any future deployment. Revalidate Worker inputs and checks at execution time. Use sanitized logs and errors.
+- Use fictional fixtures. Never connect to production or make OS, firewall, server or external infrastructure changes as part of local development. Run restore, build, tests and local smoke checks where possible. Record actual outcomes and blockers.

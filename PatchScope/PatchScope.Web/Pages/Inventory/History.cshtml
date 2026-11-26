@@ -1,0 +1,47 @@
+@page "/inventory/history/{id:long?}"
+@model PatchScope.Web.Pages.Inventory.HistoryModel
+@using PatchScope.Core.Inventory
+@using PatchScope.Web.Pages.Inventory
+@{ ViewData["Title"] = Model.Selected is null ? "Inventory Scan History" : $"Inventory Scan #{Model.Selected.Id}"; }
+<div class="page-heading"><div><h1>@ViewData["Title"]</h1><p class="page-description">Simulation inventory records and detection coverage.</p></div>
+<div class="actions"><a class="btn btn-outline-secondary" asp-page="Index">Software Inventory</a>
+@if (Model.Selected is not null) { <a class="btn btn-outline-secondary" asp-page="History" asp-route-id="">All scans</a> }</div></div>
+@if (Model.Selected is { } scan)
+{
+    <section class="panel">
+        <h2>@scan.Application.Name</h2>
+        <dl class="detail-grid">
+            <div><dt>Status</dt><dd>@Labels.Text(scan.Status)</dd></div><div><dt>Provenance</dt><dd>@Labels.Text(scan.Provenance)</dd></div>
+            <div><dt>Requested by</dt><dd>@scan.RequestedBy</dd></div><div><dt>Requested (UTC)</dt><dd>@scan.RequestedAtUtc.ToString("u")</dd></div>
+            <div><dt>Started (UTC)</dt><dd>@scan.StartedAtUtc?.ToString("u")</dd></div><div><dt>Completed (UTC)</dt><dd>@scan.CompletedAtUtc?.ToString("u")</dd></div>
+        </dl>
+    </section>
+    @foreach (var target in scan.Targets.OrderBy(item => item.Server.Hostname))
+    {
+        <section class="panel">
+            <h2><a asp-page="/Servers/Details" asp-route-id="@target.ServerId" asp-fragment="software-inventory">@(target.Server.DisplayName ?? target.Server.Hostname)</a></h2>
+            <p>@Labels.Text(target.Outcome) · Coverage: @Labels.Text(target.Coverage) · @target.CompletedAtUtc.ToString("u")</p>
+            @if (target.ErrorDescription is not null) { <p>@target.ErrorDescription</p> }
+            @if (target.Instances.Count > 0)
+            {
+                <partial name="_Instances" model="(target.Instances, scan.Application)" />
+            }
+        </section>
+    }
+}
+else
+{
+    @if (Model.Server is { } server) { <p>Showing scans for @(server.DisplayName ?? server.Hostname).</p> }
+    <div class="panel table-panel table-responsive"><table class="table mb-0"><thead><tr><th>Scan</th><th>Application</th><th>Requested by</th><th>Started (UTC)</th><th>Completed (UTC)</th><th>Targets</th><th>Successful detections</th><th>Errors</th><th>Status</th><th>Provenance</th></tr></thead>
+    <tbody>@foreach (var row in Model.Scans) {
+        <tr><th scope="row"><a asp-page="History" asp-route-id="@row.Scan.Id">#@row.Scan.Id</a></th><td>@row.Scan.Application.Name</td><td>@row.Scan.RequestedBy</td>
+        <td>@row.Scan.StartedAtUtc?.ToString("u")</td><td>@row.Scan.CompletedAtUtc?.ToString("u")</td><td>@row.Count</td><td>@row.Successful</td><td>@(row.Count - row.Successful)</td><td>@Labels.Text(row.Scan.Status)</td><td>@Labels.Text(row.Scan.Provenance)</td></tr>
+    }
+    @if (Model.Scans.Count == 0) { <tr><td colspan="10">No inventory scan history.</td></tr> }
+    </tbody></table></div>
+    <nav class="pagination-bar" aria-label="Scan history pages">
+        @if (Model.Number > 1) { <a asp-page="History" asp-route-serverId="@Model.Server?.Id" asp-route-number="@(Model.Number - 1)">Previous</a> }
+        <span>Page @Model.Number</span>
+        @if (Model.HasNext) { <a asp-page="History" asp-route-serverId="@Model.Server?.Id" asp-route-number="@(Model.Number + 1)">Next</a> }
+    </nav>
+}

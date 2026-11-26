@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="PatchScope.Core/PatchScope.Core.csproj" />
+  <Project Path="PatchScope.Infrastructure/PatchScope.Infrastructure.csproj" />
+  <Project Path="PatchScope.Web/PatchScope.Web.csproj" />
+  <Project Path="PatchScope.Worker/PatchScope.Worker.csproj" />
+  <Project Path="PatchScope.Tests/PatchScope.Tests.csproj" />
+</Solution>
